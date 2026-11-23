@@ -27,6 +27,12 @@ if [[ ! -d "$selected" ]]; then
     exit 0
 fi
 
+# Projects in the worktree layout (~/code/<project>/main) open their main worktree, in the same
+# session tmux-worktreeizer uses
+if [[ -e $selected/main/.git ]]; then
+    exec wt open "$selected/main"
+fi
+
 # Generate a session name based on the selected directory
 if [[ $selected == "$HOME/code"* ]]; then
     session_name=$(echo $selected | sed -e "s|$HOME/code/||")
