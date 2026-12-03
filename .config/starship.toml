@@ -1,0 +1,14 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Put the project in front of the directory, everything else stays in default order
+format = "${custom.project}$all"
+
+# wt layout (~/code/<project>/{main,<worktree>}): the directory module truncates to the
+# repo root and only shows the worktree, so prefix it with the project, e.g. flipvinyls/main
+[custom.project]
+when = '''m=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && [ "$(basename "${m%/.git}")" = main ]'''
+command = '''m=$(git rev-parse --path-format=absolute --git-common-dir); m=${m%/.git}; basename "${m%/main}"'''
+shell = ["sh"]
+require_repo = true
+style = "bold cyan"
+format = "[$output/]($style)"
