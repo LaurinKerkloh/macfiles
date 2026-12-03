@@ -1,60 +1,52 @@
--- The terminal split used under dvim, reused by every run.
-local term = { win = nil, buf = nil }
+local function tmux(args)
+    return (vim.fn.system(vim.list_extend({ "tmux" }, args)):gsub("%s+$", ""))
+end
 
-local function split_and_run(command)
-    if term.win and vim.api.nvim_win_is_valid(term.win) then
-        vim.api.nvim_set_current_win(term.win)
+local function wait_for_shell(pane_id)
+    vim.wait(2000, function()
+        return tmux({ "display-message", "-p", "-t", pane_id, "#{pane_current_command}" }) == "zsh"
+    end, 10)
+end
+
+-- Runs the command in another tmux pane of the current window, splitting one off if there is none.
+local function tmux_run(command)
+    local own_pane = vim.env.TMUX_PANE
+    local pane_id
+    for _, pane in ipairs(vim.split(tmux({ "list-panes", "-t", own_pane, "-F", "#{pane_id}" }), "\n")) do
+        if pane ~= own_pane then
+            pane_id = pane
+        end
+    end
+
+    if pane_id then
+        -- Stops the previous run.
+        tmux({ "send-keys", "-t", pane_id, "C-c" })
     else
-        vim.cmd("botright vsplit | vertical resize " .. math.floor(vim.o.columns / 3))
-        term.win = vim.api.nvim_get_current_win()
+        pane_id = tmux({ "split-window", "-h", "-d", "-l", "33%", "-t", own_pane, "-P", "-F", "#{pane_id}" })
     end
-    local previous = term.buf
-    vim.cmd.terminal(command)
-    term.buf = vim.api.nvim_get_current_buf()
-    -- Stops the previous run along with its buffer.
-    if previous and vim.api.nvim_buf_is_valid(previous) then
-        vim.api.nvim_buf_delete(previous, { force = true })
-    end
+
+    wait_for_shell(pane_id)
+    tmux({ "send-keys", "-t", pane_id, "clear; " .. command, "Enter" })
 end
 
 local function watchexec(command)
     return "watchexec --clear --on-busy-update=queue -- " .. command
 end
 
-
 vim.keymap.set("n", "<leader>ss", function()
     local rspec_command = watchexec("bin/rspec " .. vim.fn.expand("%:o") .. ":" .. vim.fn.getpos(".")[2])
-    split_and_run(rspec_command)
+    tmux_run(rspec_command)
 end)
 
 vim.keymap.set("n", "<leader>sf", function()
     local rspec_command = watchexec("bin/rspec " .. vim.fn.expand("%:o"))
-    split_and_run(rspec_command)
-end)
-
--- A tab running the app (rails server, plus vite if the project has it), reused once started.
-local server_tab
-
-vim.keymap.set("n", "<leader>rs", function()
-    if server_tab and vim.api.nvim_tabpage_is_valid(server_tab) then
-        vim.api.nvim_set_current_tabpage(server_tab)
-        return
-    end
-    vim.cmd("tabnew")
-    server_tab = vim.api.nvim_get_current_tabpage()
-    -- Bind to all interfaces so the browser on the host can reach a server in a devcontainer.
-    vim.cmd.terminal("bin/rails server -b 0.0.0.0")
-    if vim.fn.executable("bin/vite") == 1 then
-        vim.cmd("vsplit")
-        vim.cmd.terminal("bin/vite dev")
-    end
-end)
-
-vim.keymap.set("n", "<leader>ob", function()
-    vim.ui.open("http://" .. (vim.env.DVIM_HOST or "localhost") .. ":3000")
+    tmux_run(rspec_command)
 end)
 
 vim.keymap.set("n", "<leader>sd", function()
-    local rspec_command = "bin/rspec --dry-run --format documentation " .. vim.fn.expand("%:o")
-    split_and_run(rspec_command)
+    tmux_run("bin/rspec --dry-run --format documentation " .. vim.fn.expand("%:o"))
+end)
+
+vim.keymap.set("n", "<leader>ob", function()
+    vim.ui.open("http://localhost:3000")
 end)
