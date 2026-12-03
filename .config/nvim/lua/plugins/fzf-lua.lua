@@ -7,6 +7,7 @@ return {
         { "<leader>ff",  function() require("fzf-lua").files() end },
         { "<leader>fg",  function() require("fzf-lua").live_grep() end },
         { "<leader>fr",  function() require("fzf-lua").oldfiles({ cwd_only = true }) end },
+        { "<leader>fd",  function() require("fzf-lua").git_diff() end },
         { "<leader>fcf", function() require("fzf-lua").files({ cwd = vim.fn.stdpath("config") }) end },
         { "<leader>fcg", function() require("fzf-lua").live_grep({ cwd = vim.fn.stdpath("config") }) end },
         { "<leader>fcr", function() require("fzf-lua").oldfiles({ cwd = vim.fn.stdpath("config"), cwd_only = true }) end },
@@ -22,6 +23,7 @@ return {
             })
         end },
         { "<leader>fk", function() require("fzf-lua").live_grep({ search = vim.fn.expand("<cword>") }) end },
+        { "<leader>fk", function() require("fzf-lua").grep_visual() end, mode = "v" },
         { "z=",         function() require("fzf-lua").spell_suggest() end },
     },
     opts = {
