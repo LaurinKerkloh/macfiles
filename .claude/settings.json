@@ -43,10 +43,11 @@
       }
     ]
   },
-  "theme": "dark",
-  "language": "english",
-  "editorMode": "vim",
   "enabledPlugins": {
     "ruby-lsp@claude-plugins-official": true
-  }
+  },
+  "language": "english",
+  "theme": "dark",
+  "editorMode": "vim",
+  "agentPushNotifEnabled": true
 }
